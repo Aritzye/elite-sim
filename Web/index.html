@@ -57,7 +57,7 @@ th{color:var(--ac)}
 <div id="lista" class="mu">Todavía no hay resultados.</div>
 <p id="msg" class="mu" role="status"></p>
 </section>
-<section id="Calendario"><div id="calendario" class="mu">Todavía no hay jornadas.</div></section>
+<section id="Jornadas T8"><div id="calendario" class="mu">Todavía no hay jornadas.</div></section>
 <section id="Clasificación"><div id="grupos"></div><p class="leyenda"><span></span>Puestos 1 a 4 de cada grupo: clasifican a la Champions</p></section>
 <section id="Champions"><div id="cuadro"></div><div id="champ" class="mu"></div></section>
 <section id="Periódico"><div id="noticias" class="mu">Todavía no hay noticias.</div></section>
@@ -77,7 +77,7 @@ for(const [n,t] of Object.entries(palm)){const d=el("div","","card");d.append(el
 const suma=o=>Object.values(o).reduce((a,b)=>a+b,0),d=el("div","","card");d.append(el("h3","📊 Resumen de títulos"));
 Object.entries(tot).sort((a,b)=>suma(b[1])-suma(a[1])).forEach(([g,o])=>{const f=el("div","");f.append(el("strong",g+": "+suma(o)),el("div",Object.entries(o).map(([n,k])=>n+" "+k).join(" · "),"mu"));if(clubs.includes(g))f.prepend(mini(g));d.append(f)});
 $("#Palmarés").append(d)}
-const tabs=["Resultados","Calendario","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico"];
+const tabs=["Resultados","Jornadas T8","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico"];
 function show(n){tabs.forEach((t,i)=>{document.getElementById(t).hidden=t!==n;$("nav").children[i].className=t===n?"on":""})}
 tabs.forEach(t=>{const b=el("button",t);b.onclick=()=>show(t);$("nav").append(b)});show("Resultados");
 function tabla(rows){
