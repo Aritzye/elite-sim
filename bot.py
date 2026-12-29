@@ -20,12 +20,16 @@ def leer_mensajes():
 def sacar_partidos(mensajes):
     partidos = {}
     for m in mensajes:
-        jornada = None
+        jornada, comp = None, ""
         for linea in m["content"].split("\n"):
             linea = linea.replace("*", "").strip()
             cab = re.match(r"jornada\s+(\d+)", linea, re.I)
             if cab:
-                jornada = int(cab[1])
+                jornada, comp = int(cab[1]), ""
+                continue
+            ch = re.match(r"champions\b[\s:-]*(.*)$", linea, re.I)
+            if ch:
+                jornada, comp = ch[1].strip() or "Champions", "champions"
                 continue
             h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
             r = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
@@ -35,11 +39,27 @@ def sacar_partidos(mensajes):
             a, b = NOMBRES.get(local.strip().lower()), NOMBRES.get(visitante.strip().lower())
             if a and b:
                 dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])}
-                partidos[(jornada, a, b)] = {"j": jornada, "a": a, "b": b, **dato}
+                partidos[(comp, str(jornada).lower(), a, b)] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
     return list(partidos.values())
 
+def guardar_fotos(mensajes):
+    tipos = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
+    fotos = [a for m in mensajes for a in m.get("attachments", []) if a.get("content_type") in tipos][-12:]
+    os.makedirs("web/fotos", exist_ok=True)
+    nombres = []
+    for a in reversed(fotos):
+        nombre = f"{a['id']}.{tipos[a['content_type']]}"
+        req = urllib.request.Request(a["url"], headers={"User-Agent": "DiscordBot (https://github.com, 1.0)"})
+        with urllib.request.urlopen(req) as r, open("web/fotos/" + nombre, "wb") as f:
+            f.write(r.read())
+        nombres.append(nombre)
+    with open("web/fotos.json", "w") as f:
+        json.dump(nombres, f)
+
 if __name__ == "__main__":
-    datos = sacar_partidos(leer_mensajes())
+    mensajes = leer_mensajes()
+    guardar_fotos(mensajes)
+    datos = sacar_partidos(mensajes)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
     print(len(datos), "partidos")
