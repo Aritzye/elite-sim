@@ -22,6 +22,7 @@ h3{margin:4px 0}
 .mid{display:flex;flex-direction:column}.mid strong{font-size:1.5rem}
 .esc{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ac);color:var(--on);font-weight:700}
 .eq img{width:48px;height:48px;object-fit:contain}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--ln)}td:nth-child(2){text-align:left}td:last-child{font-weight:700}
 </style></head><body><main>
 <h1>⚽ La Elite Sim</h1>
 <a class="solid" href="https://copafacil.com/-fi99d" target="_blank" rel="noopener">Clasificación oficial en Copa Fácil</a>
@@ -30,6 +31,7 @@ h3{margin:4px 0}
 <div id="lista" class="mu">Todavía no hay resultados.</div>
 <p id="msg" class="mu" role="status"></p>
 </section>
+<section id="Clasificación"><div class="card" style="overflow-x:auto"><table id="tabla"></table></div></section>
 <section id="Clubes"><div class="grid" id="clubes"></div></section>
 <section id="Palmarés"></section>
 </main>
@@ -41,14 +43,24 @@ const B="FC Barcelona",I="UD Ibiza",A="Arsenal";
 const palm={"Liga":{1:B,2:I,3:B,4:B,5:I,6:B,7:A},"Champions":{2:A,3:I,4:"PSG",5:"Badalona",6:I,7:A},"Finalísima":{6:A,7:B},"World Cup":{3:"Leoelpro1005 y Arsenal"},"Eurocopa":{4:"Girona y guena.12"}};
 clubs.forEach(c=>{const d=equipo(c);d.className="eq card";d.style.textAlign="center";$("#clubes").append(d)});
 for(const [n,t] of Object.entries(palm)){const d=el("div","","card");d.append(el("h3","🏆 "+n));for(const [k,v] of Object.entries(t))d.append(el("div","T"+k+" · "+v));$("#Palmarés").append(d)}
-const tabs=["Resultados","Clubes","Palmarés"];
+const tabs=["Resultados","Clasificación","Clubes","Palmarés"];
 function show(n){tabs.forEach((t,i)=>{document.getElementById(t).hidden=t!==n;$("nav").children[i].className=t===n?"on":""})}
 tabs.forEach(t=>{const b=el("button",t);b.onclick=()=>show(t);$("nav").append(b)});show("Resultados");
+function tabla(rows){
+const t={};clubs.forEach(n=>t[n]={n,pj:0,g:0,e:0,p:0,gf:0,gc:0,pts:0});
+rows.filter(r=>!r.hora).forEach(r=>[[r.a,r.x,r.y],[r.b,r.y,r.x]].forEach(([n,f,c])=>{const q=t[n];if(!q)return;q.pj++;q.gf+=f;q.gc+=c;
+if(f>c){q.g++;q.pts+=3}else if(f===c){q.e++;q.pts++}else q.p++}));
+const T=$("#tabla");T.textContent="";
+const fila=(v,tag)=>{const tr=document.createElement("tr");v.forEach(x=>tr.append(el(tag,x)));T.append(tr)};
+fila(["#","Equipo","PJ","G","E","P","GF","GC","DG","Pts"],"th");
+Object.values(t).sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||a.n.localeCompare(b.n)).forEach((q,i)=>fila([i+1,q.n,q.pj,q.g,q.e,q.p,q.gf,q.gc,q.gf-q.gc,q.pts],"td"))}
+tabla([]);
 function equipo(n){const d=el("div","","eq"),e=el("span",n.split(" ").map(w=>w[0]).join("").slice(0,3).toUpperCase(),"esc");
 const i=new Image();i.alt="";i.onload=()=>{e.textContent="";e.className="";e.append(i)};
 i.src="escudos/escudos/"+encodeURIComponent(n.toLowerCase().replace("é","├®"))+".png";d.append(e,el("div",n));return d}
 fetch("resultados.json?"+Date.now()).then(r=>r.json()).then(rows=>{
 if(!rows.length)return;
+tabla(rows);
 rows.sort((a,b)=>b.j-a.j);
 const L=$("#lista");L.textContent="";L.className="";let j,c;
 rows.forEach(r=>{if(r.j!==j){j=r.j;c=el("div","","card");c.append(el("h3","Jornada "+j));L.append(c)}const m=el("div","","partido");
