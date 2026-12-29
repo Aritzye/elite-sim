@@ -2,7 +2,7 @@ import json, os, re, urllib.error, urllib.request
 
 EQUIPOS = ["Arsenal","Real Madrid","FC Barcelona","United","Atlético de Madrid","PSG","Girona","Celta de Vigo","AC Milan","Sevilla","Real Sociedad","UD Ibiza","Real Betis","Badalona","Atlas","Hércules","Racing de Santander","Reus Reddis","Nottingham Forest","Tenerife"]
 NOMBRES = {e.lower(): e for e in EQUIPOS}
-NOMBRES.update({"barcelona": "FC Barcelona", "barça": "FC Barcelona", "ibiza": "UD Ibiza", "milan": "AC Milan", "betis": "Real Betis", "atletico de madrid": "Atlético de Madrid", "hercules": "Hércules", "celta": "Celta de Vigo"})
+NOMBRES.update({"cd tenerife": "Tenerife", "reus": "Reus Reddis", "manchester united": "United", "barcelona": "FC Barcelona", "barça": "FC Barcelona", "ibiza": "UD Ibiza", "milan": "AC Milan", "betis": "Real Betis", "atletico de madrid": "Atlético de Madrid", "hercules": "Hércules", "celta": "Celta de Vigo"})
 
 def leer_mensajes():
     canal, token = os.environ["CANAL_ID"].strip(), os.environ["DISCORD_TOKEN"].strip()
@@ -21,11 +21,12 @@ def sacar_partidos(mensajes):
     partidos = {}
     for m in mensajes:
         jornada, comp = None, ""
-        for linea in m["content"].split("\n"):
-            linea = linea.replace("*", "").strip()
-            cab = re.match(r"jornada\s+(\d+)", linea, re.I)
+        texto = re.sub(r"<a?:vs:\d+>|:vs:", " vs ", m["content"], flags=re.I)
+        for linea in texto.split("\n"):
+            linea = linea.replace("*", "").replace("@", "").strip().lstrip("#> ").strip()
+            cab = re.search(r"\bjornada\s+(\d+)\b|\b(\d+)\s*\.?\s*[ªa]\s+jornada\b|^j\s*(\d+)$", linea, re.I)
             if cab:
-                jornada, comp = int(cab[1]), ""
+                jornada, comp = int(cab[1] or cab[2] or cab[3]), ""
                 continue
             ch = re.match(r"champions\b[\s:-]*(.*)$", linea, re.I)
             if ch:
@@ -36,12 +37,13 @@ def sacar_partidos(mensajes):
                 linea = linea[:pen.start()]
             h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
             r = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
-            if not ((h or r) and jornada):
+            v = re.match(r"(.+?)\s+(?:vs\.?|-)\s+(.+)$", linea, re.I)
+            if not ((h or r or v) and jornada):
                 continue
-            local, visitante = (h[1], h[3]) if h else (r[1], r[4])
-            a, b = NOMBRES.get(local.strip().lower()), NOMBRES.get(visitante.strip().lower())
+            local, visitante = (h[1], h[3]) if h else (r[1], r[4]) if r else (v[1], v[2])
+            a, b = NOMBRES.get(" ".join(local.split()).lower()), NOMBRES.get(" ".join(visitante.split()).lower())
             if a and b:
-                dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])}
+                dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])} if r else {"hora": "VS"}
                 if pen:
                     dato.update(pa=int(pen[1]), pb=int(pen[2]))
                 partidos[(comp, str(jornada).lower(), a, b)] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
@@ -150,6 +152,9 @@ if __name__ == "__main__":
     numero, actuales = temporada_actual(mensajes)
     with open("web/info.json", "w") as f:
         json.dump({"t": numero}, f)
+    _, roles_res = mensajes_de("^$")
+    for m in actuales:
+        m["content"] = re.sub(r"<@&(\d+)>", lambda x: roles_res.get(x[1], ""), m["content"])
     datos = sacar_partidos(actuales)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
