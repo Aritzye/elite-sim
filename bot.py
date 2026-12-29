@@ -1,7 +1,8 @@
 import json, os, re, urllib.request
 
-EQUIPOS = ["Arsenal","Real Madrid","FC Barcelona","United","Atlético de Madrid","PSG","Villarreal","Girona","Celta de Vigo","AC Milan","Sevilla","Real Sociedad","UD Ibiza","Racing Club Portuense","Badalona","Atlas","Benidor","Hércules"]
+EQUIPOS = ["Arsenal","Real Madrid","FC Barcelona","United","Atlético de Madrid","PSG","Girona","Celta de Vigo","AC Milan","Sevilla","Real Sociedad","UD Ibiza","Real Betis","Badalona","Atlas","Hércules","Racing de Santander","Reus Reddis","Nottingham Forest","Tenerife"]
 NOMBRES = {e.lower(): e for e in EQUIPOS}
+NOMBRES.update({"barcelona": "FC Barcelona", "barça": "FC Barcelona", "ibiza": "UD Ibiza", "milan": "AC Milan", "betis": "Real Betis", "atletico de madrid": "Atlético de Madrid", "hercules": "Hércules", "celta": "Celta de Vigo"})
 
 def leer_mensajes():
     canal, token = os.environ["CANAL_ID"].strip(), os.environ["DISCORD_TOKEN"].strip()
@@ -26,12 +27,15 @@ def sacar_partidos(mensajes):
             if cab:
                 jornada = int(cab[1])
                 continue
-            p = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
-            if not (p and jornada):
+            h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
+            r = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
+            if not ((h or r) and jornada):
                 continue
-            a, b = NOMBRES.get(p[1].strip().lower()), NOMBRES.get(p[4].strip().lower())
+            local, visitante = (h[1], h[3]) if h else (r[1], r[4])
+            a, b = NOMBRES.get(local.strip().lower()), NOMBRES.get(visitante.strip().lower())
             if a and b:
-                partidos[(jornada, a, b)] = {"j": jornada, "a": a, "x": int(p[2]), "y": int(p[3]), "b": b}
+                dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])}
+                partidos[(jornada, a, b)] = {"j": jornada, "a": a, "b": b, **dato}
     return list(partidos.values())
 
 if __name__ == "__main__":
