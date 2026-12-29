@@ -31,6 +31,9 @@ def sacar_partidos(mensajes):
             if ch:
                 jornada, comp = ch[1].strip() or "Champions", "champions"
                 continue
+            pen = re.search(r"\s*\(?\s*(\d+)\s*-\s*(\d+)\s*pen\w*\.?\s*\)?$", linea, re.I)
+            if pen:
+                linea = linea[:pen.start()]
             h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
             r = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
             if not ((h or r) and jornada):
@@ -39,6 +42,8 @@ def sacar_partidos(mensajes):
             a, b = NOMBRES.get(local.strip().lower()), NOMBRES.get(visitante.strip().lower())
             if a and b:
                 dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])}
+                if pen:
+                    dato.update(pa=int(pen[1]), pb=int(pen[2]))
                 partidos[(comp, str(jornada).lower(), a, b)] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
     return list(partidos.values())
 
