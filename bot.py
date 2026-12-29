@@ -25,9 +25,11 @@ def sacar_partidos(mensajes):
     partidos = {}
     for m in mensajes:
         jornada, comp = None, ""
-        texto = re.sub(r"<a?:vs:\d+>|:vs:", " vs ", m["content"], flags=re.I)
+        texto = re.sub(r"<a?:\w*vs\w*:\d+>|:vs:|\U0001F19A\ufe0f?|\bpor jugar\b", " vs ", m["content"], flags=re.I)
         for linea in texto.split("\n"):
             linea = linea.replace("*", "").replace("@", "").strip().lstrip("#> ").strip()
+            linea = re.sub(r"(\bvs\b\.?[ \t]*){2,}", "vs ", linea, flags=re.I)
+            linea = re.sub(r"\s+vs\.?\s*$", "", linea, flags=re.I)
             cab = re.search(r"\bjornada\s+(\d+)\b|\b(\d+)\s*\.?\s*[ªa]\s+jornada\b|^j\s*(\d+)$", linea, re.I)
             if cab:
                 jornada, comp = int(cab[1] or cab[2] or cab[3]), ""
@@ -53,7 +55,15 @@ def sacar_partidos(mensajes):
                 dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])} if r else {"hora": "VS"}
                 if pen:
                     dato.update(pa=int(pen[1]), pb=int(pen[2]))
-                partidos[(comp, str(jornada).lower(), a, b)] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
+                clave = (comp, str(jornada).lower(), a, b)
+                reves = (comp, str(jornada).lower(), b, a)
+                if reves in partidos and not comp:  # mismo partido con los equipos al revés
+                    if "x" in dato:
+                        dato = {"x": dato["y"], "y": dato["x"]}
+                    a, b, clave = b, a, reves
+                if "hora" in dato and "x" in partidos.get(clave, {}):
+                    continue  # un calendario no borra un resultado ya puesto
+                partidos[clave] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
     return list(partidos.values())
 
 def api(ruta):
