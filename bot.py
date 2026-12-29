@@ -1,4 +1,4 @@
-import json, os, re, urllib.request
+import json, os, re, urllib.error, urllib.request
 
 EQUIPOS = ["Arsenal","Real Madrid","FC Barcelona","United","Atlético de Madrid","PSG","Girona","Celta de Vigo","AC Milan","Sevilla","Real Sociedad","UD Ibiza","Real Betis","Badalona","Atlas","Hércules","Racing de Santander","Reus Reddis","Nottingham Forest","Tenerife"]
 NOMBRES = {e.lower(): e for e in EQUIPOS}
@@ -47,6 +47,66 @@ def sacar_partidos(mensajes):
                 partidos[(comp, str(jornada).lower(), a, b)] = {"c": comp, "j": jornada, "a": a, "b": b, **dato}
     return list(partidos.values())
 
+def api(ruta):
+    token = os.environ["DISCORD_TOKEN"].strip()
+    req = urllib.request.Request("https://discord.com/api/v10" + ruta, headers={"Authorization": f"Bot {token}", "User-Agent": "DiscordBot (https://github.com, 1.0)"})
+    with urllib.request.urlopen(req) as r:
+        return json.load(r)
+
+def mensajes_mercado():
+    """Lee los canales cuyo nombre contenga fichaje, mercado o traspaso y cambia las @menciones de rol por su nombre."""
+    gid = api("/channels/" + os.environ["CANAL_ID"].strip())["guild_id"]
+    roles = {r["id"]: r["name"] for r in api(f"/guilds/{gid}/roles")}
+    todos = []
+    for c in api(f"/guilds/{gid}/channels"):
+        if c["type"] in (0, 5) and re.search("fich|mercado|traspaso", c["name"], re.I):
+            try:
+                lote = api(f"/channels/{c['id']}/messages?limit=100")
+                antes = lote
+                while len(antes) == 100:
+                    antes = api(f"/channels/{c['id']}/messages?limit=100&before={antes[-1]['id']}")
+                    lote += antes
+                todos += lote
+                print("Leído el canal", c["name"])
+            except urllib.error.HTTPError as e:
+                print("Sin permiso en el canal", c["name"], e.code)
+    return todos, roles
+
+def club(texto):
+    t = " ".join(texto.replace("@", "").split()).strip(" .!")
+    return NOMBRES.get(t.lower())
+
+def sacar_fichajes(mensajes, roles):
+    lista = []
+    for m in sorted(mensajes, key=lambda m: int(m.get("id", 0))):
+        texto = re.sub(r"<@&(\d+)>", lambda x: "@" + roles.get(x[1], ""), m["content"])
+        tipo = "Clausulazo" if re.search("clausulazo", texto, re.I) else ""
+        actual = None
+        for linea in texto.split("\n"):
+            linea = linea.replace("*", "").strip().lstrip("#> ").strip()
+            f = re.match(r"fichaje\s*:\s*(.+?)\s*[,|]\s*(.+?)\s*(?:->|→|>)\s*([^,|]+?)(?:\s*[,|]\s*(.+))?$", linea, re.I)
+            if f:
+                actual = {"jugador": f[1], "de": club(f[2]) or f[2], "a": club(f[3]) or f[3], "precio": f[4] or "", "tipo": tipo}
+                lista.append(actual)
+                continue
+            precio = re.search(r"\s*[-+]?\s*(\d+(?:[.,]\d+)?)\s*M$", linea, re.I)
+            resto = linea[:precio.start()].strip() if precio else linea
+            f = re.match(r"(.+?)\s*(?:->|→|\sal\s)\s*(.+)$", resto, re.I)
+            if f and club(f[2]):
+                actual = {"jugador": f[1].strip(), "de": "", "a": club(f[2]), "precio": precio[1] + "M" if precio else "", "tipo": tipo}
+                lista.append(actual)
+            elif precio and actual:
+                actual["precio"] = precio[1] + "M"
+                if "+" in linea and club(resto):
+                    actual["de"] = club(resto)
+    return lista[::-1]
+
+def guardar_fichajes(mensajes, roles):
+    lista = sacar_fichajes(mensajes, roles)
+    with open("web/fichajes.json", "w", encoding="utf-8") as f:
+        json.dump(lista, f, ensure_ascii=False)
+    print(len(lista), "fichajes")
+
 def guardar_fotos(mensajes):
     tipos = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
     fotos = [{**a, "texto": m["content"].strip()} for m in mensajes for a in m.get("attachments", []) if a.get("content_type") in tipos][-12:]
@@ -64,6 +124,9 @@ def guardar_fotos(mensajes):
 if __name__ == "__main__":
     mensajes = leer_mensajes()
     guardar_fotos(mensajes)
+    otros, roles = mensajes_mercado()
+    ids = {m["id"] for m in otros}
+    guardar_fichajes(otros + [m for m in mensajes if m["id"] not in ids], roles)
     datos = sacar_partidos(mensajes)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
