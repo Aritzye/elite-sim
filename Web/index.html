@@ -57,6 +57,7 @@ th{color:var(--ac)}
 <div id="lista" class="mu">Todavía no hay resultados.</div>
 <p id="msg" class="mu" role="status"></p>
 </section>
+<section id="Calendario"><div id="calendario" class="mu">Todavía no hay jornadas.</div></section>
 <section id="Clasificación"><div id="grupos"></div><p class="leyenda"><span></span>Puestos 1 a 4 de cada grupo: clasifican a la Champions</p></section>
 <section id="Champions"><div id="cuadro"></div><div id="champ" class="mu"></div></section>
 <section id="Periódico"><div id="noticias" class="mu">Todavía no hay noticias.</div></section>
@@ -76,7 +77,7 @@ for(const [n,t] of Object.entries(palm)){const d=el("div","","card");d.append(el
 const suma=o=>Object.values(o).reduce((a,b)=>a+b,0),d=el("div","","card");d.append(el("h3","📊 Resumen de títulos"));
 Object.entries(tot).sort((a,b)=>suma(b[1])-suma(a[1])).forEach(([g,o])=>{const f=el("div","");f.append(el("strong",g+": "+suma(o)),el("div",Object.entries(o).map(([n,k])=>n+" "+k).join(" · "),"mu"));if(clubs.includes(g))f.prepend(mini(g));d.append(f)});
 $("#Palmarés").append(d)}
-const tabs=["Resultados","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico"];
+const tabs=["Resultados","Calendario","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico"];
 function show(n){tabs.forEach((t,i)=>{document.getElementById(t).hidden=t!==n;$("nav").children[i].className=t===n?"on":""})}
 tabs.forEach(t=>{const b=el("button",t);b.onclick=()=>show(t);$("nav").append(b)});show("Resultados");
 function tabla(rows){
@@ -113,10 +114,10 @@ cuadro([]);
 function equipo(n){const d=el("div","","eq"),e=el("span",n.split(" ").map(w=>w[0]).join("").slice(0,3).toUpperCase(),"esc");
 const i=new Image();i.alt="";i.onload=()=>{e.textContent="";e.className="";e.append(i)};
 i.src=ruta(n);d.append(e,el("div",n));return d}
-function pintar(L,rows,titulo){
+function pintar(L,rows,titulo,hecho){
 if(!rows.length)return;L.textContent="";L.className="";let j,c;
 rows.forEach(r=>{if(r.j!==j){j=r.j;c=el("div","","card");c.append(el("h3",titulo(j)));L.append(c)}
-const m=el("div","","partido"),mid=el("div","","mid");mid.append(el("strong",r.hora||r.x+" - "+r.y),el("small",r.hora?"Por jugar":"Final","mu"));
+const m=el("div","","partido"),mid=el("div","","mid");mid.append(el("strong",r.hora||r.x+" - "+r.y),el("small",r.hora?"Por jugar":hecho||"Final","mu"));
 m.append(equipo(r.a),mid,equipo(r.b));c.append(m)})}
 fetch("fichajes.json?"+Date.now()).then(r=>r.json()).then(l=>{if(!l.length)return;const M=$("#mercado");M.textContent="";M.className="";
 l.forEach(f=>{const d=el("div","","card"),t=el("div","");d.append(el("h3",f.jugador));if(f.tipo)d.append(el("small","💥 "+f.tipo,"mu"));
@@ -128,7 +129,8 @@ fetch("info.json?"+Date.now()).then(r=>r.json()).then(o=>{$("#temporada").textCo
 fetch("resultados.json?"+Date.now()).then(r=>r.json()).then(rows=>{
 if(!rows.length)return;
 tabla(rows);cuadro(rows);
-pintar($("#lista"),rows.filter(r=>!r.c).sort((a,b)=>b.j-a.j),j=>"Jornada "+j);
+pintar($("#lista"),rows.filter(r=>!r.c&&!r.hora).sort((a,b)=>b.j-a.j),j=>"Jornada "+j);
+pintar($("#calendario"),rows.filter(r=>!r.c).sort((a,b)=>a.j-b.j),j=>"Jornada "+j,"✅ Jugado");
 pintar($("#champ"),rows.filter(r=>r.c).reverse(),j=>"Champions · "+j);
 }).catch(()=>$("#msg").textContent="No se pudieron cargar los resultados.");
 </script></body></html>
