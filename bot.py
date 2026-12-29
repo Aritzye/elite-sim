@@ -30,7 +30,7 @@ def sacar_partidos(mensajes):
             linea = linea.replace("*", "").replace("@", "").strip().lstrip("#> ").strip()
             linea = re.sub(r"(\bvs\b\.?[ \t]*){2,}", "vs ", linea, flags=re.I)
             linea = re.sub(r"\s+vs\.?\s*$", "", linea, flags=re.I)
-            cab = re.search(r"\bjornada\s+(\d+)\b|\b(\d+)\s*\.?\s*[ªa]\s+(?:jornada|fecha)\b|^j\s*(\d+)$", linea, re.I)
+            cab = re.search(r"(?<![a-z])(?:jornada|fecha)[\W_]{0,4}(\d+)|(\d+)[\W_]{0,4}[ªºaᵃ]?[\W_]{0,4}(?:jornada|fecha)(?![a-z])|^j\s*(\d+)$", linea, re.I)
             if cab:
                 jornada, comp = int(cab[1] or cab[2] or cab[3]), ""
                 continue
@@ -71,6 +71,19 @@ def api(ruta):
     req = urllib.request.Request("https://discord.com/api/v10" + ruta, headers={"Authorization": f"Bot {token}", "User-Agent": "DiscordBot (https://github.com, 1.0)"})
     with urllib.request.urlopen(req) as r:
         return json.load(r)
+
+def texto_completo(m):
+    """Une el texto del mensaje, el de los reenviados y el de los .txt que crea Discord al pegar textos largos."""
+    partes, adjuntos = [m.get("content", "")], list(m.get("attachments", []))
+    for s in m.get("message_snapshots", []):
+        partes.append(s["message"].get("content", ""))
+        adjuntos += s["message"].get("attachments", [])
+    for a in adjuntos:
+        if a.get("filename", "").lower().endswith(".txt"):
+            req = urllib.request.Request(a["url"], headers={"User-Agent": "DiscordBot (https://github.com, 1.0)"})
+            with urllib.request.urlopen(req) as r:
+                partes.append(r.read().decode("utf-8-sig", "replace").replace("\r", ""))
+    return "\n".join(partes).strip()
 
 def mensajes_de(patron):
     """Lee los canales cuyo nombre encaje con el patrón. Devuelve sus mensajes y los nombres de los roles."""
@@ -173,10 +186,15 @@ if __name__ == "__main__":
     for m in actuales:
         m["content"] = re.sub(r"<@&(\d+)>", lambda x: roles_res.get(x[1], ""), m["content"])
     calendario, roles_cal = mensajes_de("jornada|calendario")
+    for m in calendario:
+        m["content"] = texto_completo(m)
     calendario = temporada_actual(sorted(calendario, key=lambda m: int(m["id"])))[1]
     for m in calendario:
         m["content"] = re.sub(r"<@&(\d+)>", lambda x: roles_cal.get(x[1], ""), m["content"])
     ids_res = {m["id"] for m in actuales}
+    leidos = [p["j"] for p in sacar_partidos(calendario) if not p["c"]]
+    for n in sorted(set(leidos)):
+        print("Calendario, jornada", n, "-", leidos.count(n), "partidos")
     datos = sacar_partidos([m for m in calendario if m["id"] not in ids_res] + actuales)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
