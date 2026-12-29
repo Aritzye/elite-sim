@@ -39,11 +39,22 @@ def sacar_partidos(mensajes):
             if ch:
                 jornada, comp = ch[1].strip() or "Champions", "champions"
                 continue
+            fase = r"(cuartos(?: de final)?|semi-?final(?:es)?|final)"
+            # "... - Cuartos de final #1" al final de la línea, como lo copia Copa Fácil
+            cola = re.search(r"\s+[-–]\s*" + fase + r"\s*(?:#\s*\d+)?$", linea, re.I)
+            solo = re.match(fase + r"(\s+(?:ida|vuelta))?\s*:?$", linea, re.I)
+            if solo:
+                jornada, comp = solo[0].strip(" :"), "champions"
+                continue
+            if cola:
+                linea = linea[:cola.start()]
+                if comp != "champions":
+                    jornada, comp = cola[1], "champions"
             pen = re.search(r"\s*\(?\s*(\d+)\s*-\s*(\d+)\s*pen\w*\.?\s*\)?$", linea, re.I)
             if pen:
                 linea = linea[:pen.start()]
             h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
-            r = re.match(r"(.*?[^\d\s])\s*(\d+)\s*[-–:]\s*(\d+)\s*([^\d\s].*)$", linea)
+            r = re.match(r"(.*?[^\d\s])\s*(\d+)\s*[-–:xX×]\s*(\d+)\s*([^\d\s].*)$", linea)
             v = re.match(r"(.+?)\s+(?:vs\.?|-)\s+(.+)$", linea, re.I)
             if not ((h or r or v) and jornada):
                 continue
