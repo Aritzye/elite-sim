@@ -24,7 +24,7 @@ h3{margin:4px 0}
 .mid{display:flex;flex-direction:column}.mid strong{font-size:1.5rem}
 .esc{display:inline-grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ac);color:var(--on);font-weight:700}
 .eq img{width:48px;height:48px;object-fit:contain}
-table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--ln)}td:nth-child(2){text-align:left}td:last-child{font-weight:700}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:6px 5px;text-align:center;border-bottom:1px solid var(--ln)}td:nth-child(2){text-align:left}td:nth-child(3){font-weight:700}
 .mini{width:20px;height:20px;object-fit:contain;vertical-align:middle;margin:0 6px}
 .foto{display:block;box-sizing:border-box;max-width:100%}
 html:root:root{color-scheme:dark;--bg:#00030c;--card:#0c1628;--tx:#eef3fb;--mu:#93a4c2;--ac:#2b8cff;--on:#fff;--ln:#24395e}
@@ -38,10 +38,11 @@ nav button.on{background:linear-gradient(180deg,#3d9bff,#0b5fd0);color:#fff;bord
 .card{background:linear-gradient(160deg,#10203c,#0a1322);border-color:var(--ln);box-shadow:0 6px 18px #0006}
 h3{font-style:italic;font-weight:800;text-transform:uppercase;font-size:1.35rem;color:#e6ebf3;border-bottom:2px solid var(--ac);padding-bottom:4px}
 .mid strong{font-size:1.9rem;background:#061024;border:1px solid var(--ac);border-radius:8px;padding:0 12px}
-th{color:var(--ac)}tr:nth-child(2) td{background:#2b8cff26}
+th{color:var(--ac)}
 #clubes .card{font-weight:700;text-transform:uppercase}
-#tabla tr:nth-child(n+2):nth-child(-n+9) td:first-child{background:var(--ac);color:#fff;font-weight:700}
-#tabla tr:nth-child(9) td{border-bottom:3px solid var(--ac)}
+.tabla tr:nth-child(n+2) td:first-child{color:#fff;font-weight:700;background:#c0392b}
+.tabla tr:nth-child(n+2):nth-child(-n+9) td:first-child{background:#2e8b47}
+.tabla tr:nth-child(n+2):nth-child(-n+5) td:first-child{background:var(--ac)}
 .leyenda span{display:inline-block;width:12px;height:12px;background:var(--ac);margin-right:8px;border-radius:3px}
 #cuadro{display:flex;gap:12px;overflow-x:auto;margin-bottom:12px}
 .ronda{display:flex;flex-direction:column;justify-content:space-around;min-width:200px;flex:1}
@@ -56,7 +57,7 @@ th{color:var(--ac)}tr:nth-child(2) td{background:#2b8cff26}
 <div id="lista" class="mu">Todavía no hay resultados.</div>
 <p id="msg" class="mu" role="status"></p>
 </section>
-<section id="Clasificación"><div class="card" style="overflow-x:auto"><table id="tabla"></table><p class="leyenda"><span></span>Puestos 1 a 8: clasifican a la Champions</p></div></section>
+<section id="Clasificación"><div id="grupos"></div><p class="leyenda"><span></span>Puestos 1 a 4 de cada grupo: clasifican a la Champions</p></section>
 <section id="Champions"><div id="cuadro"></div><div id="champ" class="mu"></div></section>
 <section id="Periódico"><div id="noticias" class="mu">Todavía no hay noticias.</div></section>
 <section id="Mercado"><div id="mercado" class="mu">Todavía no hay fichajes.</div></section>
@@ -82,10 +83,13 @@ function tabla(rows){
 const t={};clubs.forEach(n=>t[n]={n,pj:0,g:0,e:0,p:0,gf:0,gc:0,pts:0});
 rows.filter(r=>!r.hora&&!r.c).forEach(r=>[[r.a,r.x,r.y],[r.b,r.y,r.x]].forEach(([n,f,c])=>{const q=t[n];if(!q)return;q.pj++;q.gf+=f;q.gc+=c;
 if(f>c){q.g++;q.pts+=3}else if(f===c){q.e++;q.pts++}else q.p++}));
-const T=$("#tabla");T.textContent="";
+const G=$("#grupos");G.textContent="";
+[["Grupo A",["Atlético de Madrid","Tenerife","Girona","Nottingham Forest","Reus Reddis","Sevilla","Hércules","Real Madrid","Real Sociedad","UD Ibiza"]],
+["Grupo B",["AC Milan","Arsenal","Atlas","Racing de Santander","Real Betis","Badalona","Celta de Vigo","FC Barcelona","PSG","United"]]].forEach(([nombre,equipos])=>{
+const caja=el("div","","card");caja.style.overflowX="auto";const T=el("table","","tabla");caja.append(el("h3",nombre),T);G.append(caja);
 const fila=(v,tag)=>{const tr=document.createElement("tr");v.forEach((x,k)=>{const c=el(tag,x);if(tag==="td"&&k===1)c.prepend(mini(x));tr.append(c)});T.append(tr)};
-fila(["#","Equipo","PJ","G","E","P","GF","GC","DG","Pts"],"th");
-Object.values(t).sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||a.n.localeCompare(b.n)).forEach((q,i)=>fila([i+1,q.n,q.pj,q.g,q.e,q.p,q.gf,q.gc,q.gf-q.gc,q.pts],"td"))}
+fila(["#","Equipo","Pts","PJ","G","E","P","GF","GC","DG"],"th");
+equipos.map(n=>t[n]).sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||a.n.localeCompare(b.n)).forEach((q,i)=>fila([i+1,q.n,q.pts,q.pj,q.g,q.e,q.p,q.gf,q.gc,q.gf-q.gc],"td"))})}
 tabla([]);
 function ruta(n){return "escudos/escudos/"+encodeURIComponent(n.toLowerCase().replace("é","├®"))+".png"}
 function mini(n){const i=new Image();i.alt="";i.className="mini";i.onerror=()=>i.remove();i.src=ruta(n);return i}
