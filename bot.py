@@ -39,7 +39,7 @@ def sacar_partidos(mensajes):
             if ch:
                 jornada, comp = ch[1].strip() or "Champions", "champions"
                 continue
-            fase = r"(cuartos(?: de final)?|semi-?final(?:es)?|final)"
+            fase = r"(cuartos(?: de final)?|semi-?final(?:es)?|final|(?:(?:tercer|3(?:er|ro|º|\.º)?)(?: y (?:cuarto|4(?:to|º|\.º)?))? (?:puesto|lugar)))"
             # "... - Cuartos de final #1" al final de la línea, como lo copia Copa Fácil
             cola = re.search(r"\s+[-–]\s*" + fase + r"\s*(?:#\s*\d+)?$", linea, re.I)
             solo = re.match(fase + r"(\s+(?:ida|vuelta))?\s*:?$", linea, re.I)
