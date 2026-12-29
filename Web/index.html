@@ -130,7 +130,7 @@ fetch("resultados.json?"+Date.now()).then(r=>r.json()).then(rows=>{
 if(!rows.length)return;
 tabla(rows);cuadro(rows);
 pintar($("#lista"),rows.filter(r=>!r.c&&!r.hora).sort((a,b)=>b.j-a.j),j=>"Jornada "+j);
-pintar($("#calendario"),rows.filter(r=>!r.c).sort((a,b)=>a.j-b.j),j=>"Jornada "+j,"✅ Jugado");
+pintar($("#calendario"),rows.filter(r=>!r.c).sort((a,b)=>a.j-b.j),j=>"Jornada "+j+(rows.some(r=>!r.c&&r.j===j&&r.hora)?"":" · ✅ Completada"),"✅ Jugado");
 pintar($("#champ"),rows.filter(r=>r.c).reverse(),j=>"Champions · "+j);
 }).catch(()=>$("#msg").textContent="No se pudieron cargar los resultados.");
 </script></body></html>
