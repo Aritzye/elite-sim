@@ -47,6 +47,10 @@ const B="FC Barcelona",I="UD Ibiza",A="Arsenal";
 const palm={"Liga":{1:B,2:I,3:B,4:B,5:I,6:B,7:A},"Champions":{2:A,3:I,4:"PSG",5:"Badalona",6:I,7:A},"Finalísima":{6:A,7:B},"World Cup":{3:"Leoelpro1005 y Arsenal"},"Eurocopa":{4:"Girona y guena.12"}};
 clubs.forEach(c=>{const d=equipo(c);d.className="eq card";d.style.textAlign="center";$("#clubes").append(d)});
 for(const [n,t] of Object.entries(palm)){const d=el("div","","card");d.append(el("h3","🏆 "+n));for(const [k,v] of Object.entries(t)){const f=el("div","T"+k+" · "+v);clubs.filter(c=>String(v).includes(c)).forEach(c=>f.append(mini(c)));d.append(f)}$("#Palmarés").append(d)}
+{const tot={};for(const [n,t] of Object.entries(palm))for(const v of Object.values(t))String(v).split(" y ").forEach(g=>{(tot[g]=tot[g]||{})[n]=(tot[g][n]||0)+1});
+const suma=o=>Object.values(o).reduce((a,b)=>a+b,0),d=el("div","","card");d.append(el("h3","📊 Resumen de títulos"));
+Object.entries(tot).sort((a,b)=>suma(b[1])-suma(a[1])).forEach(([g,o])=>{const f=el("div","");f.append(el("strong",g+": "+suma(o)),el("div",Object.entries(o).map(([n,k])=>n+" "+k).join(" · "),"mu"));if(clubs.includes(g))f.prepend(mini(g));d.append(f)});
+$("#Palmarés").append(d)}
 const tabs=["Resultados","Clasificación","Champions","Clubes","Palmarés","Fotos"];
 function show(n){tabs.forEach((t,i)=>{document.getElementById(t).hidden=t!==n;$("nav").children[i].className=t===n?"on":""})}
 tabs.forEach(t=>{const b=el("button",t);b.onclick=()=>show(t);$("nav").append(b)});show("Resultados");
@@ -70,7 +74,7 @@ rows.forEach(r=>{if(r.j!==j){j=r.j;c=el("div","","card");c.append(el("h3",titulo
 const m=el("div","","partido"),mid=el("div","","mid");mid.append(el("strong",r.hora||r.x+" - "+r.y),el("small",r.hora?"Por jugar":"Final","mu"));
 m.append(equipo(r.a),mid,equipo(r.b));c.append(m)})}
 fetch("fotos.json?"+Date.now()).then(r=>r.json()).then(f=>{if(!f.length)return;const F=$("#fotos");F.textContent="";F.className="";
-f.forEach(n=>{const i=new Image();i.alt="Foto de Discord";i.className="card foto";i.src="fotos/"+n;F.append(i)})}).catch(()=>{});
+f.forEach(o=>{const d=el("div","","card"),i=new Image();i.alt=o.t||"Foto de Discord";i.className="foto";i.src="fotos/"+o.f;d.append(i);if(o.t)d.append(el("h3",o.t));F.append(d)})}).catch(()=>{});
 fetch("resultados.json?"+Date.now()).then(r=>r.json()).then(rows=>{
 if(!rows.length)return;
 tabla(rows);
