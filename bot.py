@@ -30,6 +30,7 @@ def sacar_partidos(mensajes):
             linea = linea.replace("*", "").replace("@", "").strip().lstrip("#> ").strip()
             linea = re.sub(r"(\bvs\b\.?[ \t]*){2,}", "vs ", linea, flags=re.I)
             linea = re.sub(r"\s+vs\.?\s*$", "", linea, flags=re.I)
+            linea = re.sub(r"^(?:\d{1,2}[.)]\s+|[-•]\s+)", "", linea)  # listas numeradas de Discord
             cab = re.search(r"(?<![a-z])(?:jornada|fecha)[\W_]{0,4}(\d+)|(\d+)[\W_]{0,4}[ªºaᵃ]?[\W_]{0,4}(?:jornada|fecha)(?![a-z])|^j\s*(\d+)$", linea, re.I)
             if cab:
                 jornada, comp = int(cab[1] or cab[2] or cab[3]), ""
