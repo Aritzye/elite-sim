@@ -53,13 +53,13 @@ def api(ruta):
     with urllib.request.urlopen(req) as r:
         return json.load(r)
 
-def mensajes_mercado():
-    """Lee los canales cuyo nombre contenga fichaje, mercado o traspaso y cambia las @menciones de rol por su nombre."""
+def mensajes_de(patron):
+    """Lee los canales cuyo nombre encaje con el patrón. Devuelve sus mensajes y los nombres de los roles."""
     gid = api("/channels/" + os.environ["CANAL_ID"].strip())["guild_id"]
     roles = {r["id"]: r["name"] for r in api(f"/guilds/{gid}/roles")}
     todos = []
     for c in api(f"/guilds/{gid}/channels"):
-        if c["type"] in (0, 5) and re.search("fich|mercado|traspaso", c["name"], re.I):
+        if c["type"] in (0, 5) and re.search(patron, c["name"], re.I):
             try:
                 lote = api(f"/channels/{c['id']}/messages?limit=100")
                 antes = lote
@@ -107,27 +107,50 @@ def guardar_fichajes(mensajes, roles):
         json.dump(lista, f, ensure_ascii=False)
     print(len(lista), "fichajes")
 
-def guardar_fotos(mensajes):
+def temporada_actual(mensajes):
+    """Un mensaje que sea solo "Temporada 9" empieza temporada nueva: lo anterior deja de contar."""
+    numero, desde = 8, 0
+    for i, m in enumerate(mensajes):
+        t = re.fullmatch(r"[#*\s]*temporada\s+(\d+)[*\s!.]*", m["content"].strip(), re.I)
+        if t:
+            numero, desde = int(t[1]), i + 1
+    return numero, mensajes[desde:]
+
+def guardar_periodico(mensajes, roles):
     tipos = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
-    fotos = [{**a, "texto": m["content"].strip()} for m in mensajes for a in m.get("attachments", []) if a.get("content_type") in tipos][-12:]
-    os.makedirs("web/fotos", exist_ok=True)
-    nombres = []
-    for a in reversed(fotos):
-        nombre = f"{a['id']}.{tipos[a['content_type']]}"
-        req = urllib.request.Request(a["url"], headers={"User-Agent": "DiscordBot (https://github.com, 1.0)"})
-        with urllib.request.urlopen(req) as r, open("web/fotos/" + nombre, "wb") as f:
-            f.write(r.read())
-        nombres.append({"f": nombre, "t": a["texto"]})
-    with open("web/fotos.json", "w") as f:
-        json.dump(nombres, f)
+    os.makedirs("web/periodico", exist_ok=True)
+    noticias = []
+    for m in sorted(mensajes, key=lambda m: int(m["id"]), reverse=True):
+        texto = re.sub(r"<@&(\d+)>", lambda x: "@" + roles.get(x[1], ""), m["content"])
+        for u in m.get("mentions", []):
+            texto = re.sub(rf"<@!?{u['id']}>", "@" + (u.get("global_name") or u["username"]), texto)
+        texto = re.sub(r"<a?:\w+:\d+>|<#\d+>|\*|__|^#+ ", "", texto, flags=re.M).strip()
+        fotos = []
+        for a in m.get("attachments", []):
+            if a.get("content_type") in tipos:
+                nombre = f"{a['id']}.{tipos[a['content_type']]}"
+                req = urllib.request.Request(a["url"], headers={"User-Agent": "DiscordBot (https://github.com, 1.0)"})
+                with urllib.request.urlopen(req) as r, open("web/periodico/" + nombre, "wb") as f:
+                    f.write(r.read())
+                fotos.append(nombre)
+        if texto or fotos:
+            noticias.append({"t": texto, "f": fotos, "d": m["timestamp"]})
+        if len(noticias) == 10:
+            break
+    with open("web/periodico.json", "w", encoding="utf-8") as f:
+        json.dump(noticias, f, ensure_ascii=False)
+    print(len(noticias), "noticias")
 
 if __name__ == "__main__":
     mensajes = leer_mensajes()
-    guardar_fotos(mensajes)
-    otros, roles = mensajes_mercado()
+    guardar_periodico(*mensajes_de("peri[oó]dico|noticias|prensa"))
+    otros, roles = mensajes_de("fich|mercado|traspaso")
     ids = {m["id"] for m in otros}
     guardar_fichajes(otros + [m for m in mensajes if m["id"] not in ids], roles)
-    datos = sacar_partidos(mensajes)
+    numero, actuales = temporada_actual(mensajes)
+    with open("web/info.json", "w") as f:
+        json.dump({"t": numero}, f)
+    datos = sacar_partidos(actuales)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
     print(len(datos), "partidos")
