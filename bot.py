@@ -172,7 +172,12 @@ if __name__ == "__main__":
     _, roles_res = mensajes_de("^$")
     for m in actuales:
         m["content"] = re.sub(r"<@&(\d+)>", lambda x: roles_res.get(x[1], ""), m["content"])
-    datos = sacar_partidos(actuales)
+    calendario, roles_cal = mensajes_de("jornada|calendario")
+    calendario = temporada_actual(sorted(calendario, key=lambda m: int(m["id"])))[1]
+    for m in calendario:
+        m["content"] = re.sub(r"<@&(\d+)>", lambda x: roles_cal.get(x[1], ""), m["content"])
+    ids_res = {m["id"] for m in actuales}
+    datos = sacar_partidos([m for m in calendario if m["id"] not in ids_res] + actuales)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
     print(len(datos), "partidos")
