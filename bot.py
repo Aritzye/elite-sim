@@ -44,7 +44,7 @@ def sacar_partidos(mensajes):
 
 def guardar_fotos(mensajes):
     tipos = {"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp"}
-    fotos = [a for m in mensajes for a in m.get("attachments", []) if a.get("content_type") in tipos][-12:]
+    fotos = [{**a, "texto": m["content"].strip()} for m in mensajes for a in m.get("attachments", []) if a.get("content_type") in tipos][-12:]
     os.makedirs("web/fotos", exist_ok=True)
     nombres = []
     for a in reversed(fotos):
@@ -52,7 +52,7 @@ def guardar_fotos(mensajes):
         req = urllib.request.Request(a["url"], headers={"User-Agent": "DiscordBot (https://github.com, 1.0)"})
         with urllib.request.urlopen(req) as r, open("web/fotos/" + nombre, "wb") as f:
             f.write(r.read())
-        nombres.append(nombre)
+        nombres.append({"f": nombre, "t": a["texto"]})
     with open("web/fotos.json", "w") as f:
         json.dump(nombres, f)
 
