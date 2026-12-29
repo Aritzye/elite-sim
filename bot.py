@@ -17,6 +17,10 @@ def leer_mensajes():
             return todos[::-1]  # del más antiguo al más nuevo
         antes = f"&before={lote[-1]['id']}"
 
+def limpio(t):
+    """Nombre sin FC/CD, mayúsculas ni espacios de más, para reconocer el equipo."""
+    return " ".join(re.sub(r"\b(fc|cf|cd)\b", " ", t.lower()).split()).strip(" .")
+
 def sacar_partidos(mensajes):
     partidos = {}
     for m in mensajes:
@@ -36,12 +40,15 @@ def sacar_partidos(mensajes):
             if pen:
                 linea = linea[:pen.start()]
             h = re.match(r"(.+?)\s+(\d{1,2}:\d{2})\s+(.+)$", linea)
-            r = re.match(r"(.+?)\s+(\d+)\s*[-–:]\s*(\d+)\s+(.+)$", linea)
+            r = re.match(r"(.*?[^\d\s])\s*(\d+)\s*[-–:]\s*(\d+)\s*([^\d\s].*)$", linea)
             v = re.match(r"(.+?)\s+(?:vs\.?|-)\s+(.+)$", linea, re.I)
             if not ((h or r or v) and jornada):
                 continue
             local, visitante = (h[1], h[3]) if h else (r[1], r[4]) if r else (v[1], v[2])
-            a, b = NOMBRES.get(" ".join(local.split()).lower()), NOMBRES.get(" ".join(visitante.split()).lower())
+            claves = {limpio(k): v for k, v in NOMBRES.items()}
+            a, b = claves.get(limpio(local)), claves.get(limpio(visitante))
+            if not (a and b) and r:
+                print("No reconozco esta línea:", linea)
             if a and b:
                 dato = {"hora": h[2]} if h else {"x": int(r[2]), "y": int(r[3])} if r else {"hora": "VS"}
                 if pen:
