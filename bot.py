@@ -207,6 +207,13 @@ if __name__ == "__main__":
     leidos = [p["j"] for p in sacar_partidos(calendario) if not p["c"]]
     for n in sorted(set(leidos)):
         print("Calendario, jornada", n, "-", leidos.count(n), "partidos")
+    champions, roles_ch = mensajes_de("champions")
+    champions = temporada_actual(sorted(champions, key=lambda m: int(m["id"])))[1]
+    ya = {m["id"] for m in actuales}
+    for m in champions:
+        if m["id"] not in ya:
+            texto = re.sub(r"<@&(\d+)>", lambda x: roles_ch.get(x[1], ""), texto_completo(m))
+            actuales.append({**m, "content": "Champions\n" + texto})
     datos = sacar_partidos([m for m in calendario if m["id"] not in ids_res] + actuales)
     with open("web/resultados.json", "w", encoding="utf-8") as f:
         json.dump(datos, f, ensure_ascii=False)
