@@ -30,7 +30,7 @@ def sacar_partidos(mensajes):
             linea = linea.replace("*", "").replace("@", "").strip().lstrip("#> ").strip()
             linea = re.sub(r"(\bvs\b\.?[ \t]*){2,}", "vs ", linea, flags=re.I)
             linea = re.sub(r"\s+vs\.?\s*$", "", linea, flags=re.I)
-            cab = re.search(r"\bjornada\s+(\d+)\b|\b(\d+)\s*\.?\s*[ªa]\s+jornada\b|^j\s*(\d+)$", linea, re.I)
+            cab = re.search(r"\bjornada\s+(\d+)\b|\b(\d+)\s*\.?\s*[ªa]\s+(?:jornada|fecha)\b|^j\s*(\d+)$", linea, re.I)
             if cab:
                 jornada, comp = int(cab[1] or cab[2] or cab[3]), ""
                 continue
