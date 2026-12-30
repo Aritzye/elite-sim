@@ -78,7 +78,6 @@ th{color:var(--ac)}
 <button class="home-card" data-section="Clubes"><span>🛡️</span><strong>Clubes</strong><small>Equipos participantes</small></button>
 <button class="home-card" data-section="Palmarés"><span>🥇</span><strong>Palmarés</strong><small>Campeones y títulos</small></button>
 <button class="home-card" data-section="Periódico"><span>📰</span><strong>Periódico</strong><small>Noticias de la liga</small></button>
-<button class="home-card" data-section="Ruleta"><span>🎡</span><strong>Ruleta</strong><small>Ruleta de leyendas</small></button>
 </div>
 </section>
 <section id="Resultados">
@@ -92,13 +91,6 @@ th{color:var(--ac)}
 <section id="Mercado"><div id="mercado" class="mu">Todavía no hay fichajes.</div></section>
 <section id="Clubes"><div class="grid" id="clubes"></div></section>
 <section id="Palmarés"></section>
-<section id="Ruleta">
-<div class="card">
-<h3>🎡 Ruleta de leyendas</h3>
-<p class="mu">Abre la ruleta para elegir clubes y leyendas.</p>
-<a class="solid" href="https://claude.ai/artifact/MPKphseczRZGdjErjfVoVH" target="_blank" rel="noopener noreferrer">Abrir ruleta</a>
-</div>
-</section>
 </main>
 <script>
 const $=s=>document.querySelector(s);
@@ -112,7 +104,7 @@ for(const [n,t] of Object.entries(palm)){const d=el("div","","card");d.append(el
 const suma=o=>Object.values(o).reduce((a,b)=>a+b,0),d=el("div","","card");d.append(el("h3","📊 Resumen de títulos"));
 Object.entries(tot).sort((a,b)=>suma(b[1])-suma(a[1])).forEach(([g,o])=>{const f=el("div","");f.append(el("strong",g+": "+suma(o)),el("div",Object.entries(o).map(([n,k])=>n+" "+k).join(" · "),"mu"));if(clubs.includes(g))f.prepend(mini(g));d.append(f)});
 $("#Palmarés").append(d)}
-const tabs=["Inicio","Resultados","Jornadas T8","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico","Ruleta"];
+const tabs=["Inicio","Resultados","Jornadas T8","Clasificación","Champions","Mercado","Clubes","Palmarés","Periódico"];
 function show(n){tabs.forEach((t,i)=>{document.getElementById(t).hidden=t!==n;$("nav").children[i].className=t===n?"on":""})}
 tabs.forEach(t=>{const b=el("button",t);b.onclick=()=>show(t);$("nav").append(b)});
 document.querySelectorAll(".home-card").forEach(b=>{b.onclick=()=>show(b.dataset.section)});
