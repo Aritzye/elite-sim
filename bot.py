@@ -151,6 +151,18 @@ def guardar_fichajes(mensajes, roles):
         json.dump(lista, f, ensure_ascii=False)
     print(len(lista), "fichajes")
 
+def guardar_estado_mercado(mensajes):
+    cerrado = False
+    for m in sorted(mensajes, key=lambda m: int(m.get("id", 0))):
+        for linea in m.get("content", "").splitlines():
+            linea = linea.replace("*", "").strip().lstrip("#> ").strip().lower()
+            estado = re.fullmatch(r"(?:mercado\s*[:\-]?\s*)?(cerrado|abierto)[!. ]*", linea)
+            if estado:
+                cerrado = estado[1] == "cerrado"
+    with open("web/mercado.json", "w", encoding="utf-8") as f:
+        json.dump({"cerrado": cerrado}, f)
+    print("Mercado", "cerrado" if cerrado else "abierto")
+
 def temporada_actual(mensajes):
     """Un mensaje que sea solo "Temporada 9" empieza temporada nueva: lo anterior deja de contar."""
     numero, desde = 8, 0
@@ -190,7 +202,9 @@ if __name__ == "__main__":
     guardar_periodico(*mensajes_de("peri[oó]dico|noticias|prensa"))
     otros, roles = mensajes_de("fich|mercado|traspaso")
     ids = {m["id"] for m in otros}
-    guardar_fichajes(otros + [m for m in mensajes if m["id"] not in ids], roles)
+    mensajes_mercado = otros + [m for m in mensajes if m["id"] not in ids]
+    guardar_fichajes(mensajes_mercado, roles)
+    guardar_estado_mercado(mensajes_mercado)
     numero, actuales = temporada_actual(mensajes)
     with open("web/info.json", "w") as f:
         json.dump({"t": numero}, f)
