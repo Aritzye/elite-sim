@@ -128,6 +128,25 @@ def sacar_fichajes(mensajes, roles):
         actual = None
         for linea in texto.split("\n"):
             linea = linea.replace("*", "").strip().lstrip("#> ").strip()
+            clausulazo = re.match(r"clausulazo\s+(.+?)\s+al\s+@?(.+?)\s+dinero\b\s*(.*)$", linea, re.I)
+            if clausulazo:
+                movimientos = []
+                patron_dinero = r"([+-]\s*\d+(?:[.,]\d+)?)\s*@?(.+?)(?=\s+[+-]\s*\d+(?:[.,]\d+)?\s*@?|$)"
+                for movimiento in re.finditer(patron_dinero, clausulazo[3]):
+                    equipo = club(movimiento[2].strip()) or movimiento[2].strip().lstrip("@")
+                    movimientos.append({"monto": re.sub(r"\s+", "", movimiento[1]), "equipo": equipo})
+                destino = club(clausulazo[2].strip()) or clausulazo[2].strip().lstrip("@")
+                origen = next((m["equipo"] for m in movimientos if m["monto"].startswith("+")), "")
+                actual = {
+                    "jugador": clausulazo[1].strip(),
+                    "de": origen,
+                    "a": destino,
+                    "precio": "",
+                    "tipo": "Clausulazo",
+                    "dinero": movimientos,
+                }
+                lista.append(actual)
+                continue
             f = re.match(r"fichaje\s*:\s*(.+?)\s*[,|]\s*(.+?)\s*(?:->|→|>)\s*([^,|]+?)(?:\s*[,|]\s*(.+))?$", linea, re.I)
             if f:
                 actual = {"jugador": f[1], "de": club(f[2]) or f[2], "a": club(f[3]) or f[3], "precio": f[4] or "", "tipo": tipo}
@@ -136,7 +155,8 @@ def sacar_fichajes(mensajes, roles):
             precio = re.search(r"\s*[-+]?\s*(\d+(?:[.,]\d+)?)\s*M$", linea, re.I)
             resto = linea[:precio.start()].strip() if precio else linea
             f = re.match(r"(.+?)\s*(?:->|→|\sal\s)\s*(.+)$", resto, re.I)
-            if f and club(f[2]):
+            es_importe = f and re.fullmatch(r"[+-]?\s*\d+(?:[.,]\d+)?\s*M?", f[1].strip(), re.I)
+            if f and not es_importe and club(f[2]):
                 actual = {"jugador": f[1].strip(), "de": "", "a": club(f[2]), "precio": precio[1] + "M" if precio else "", "tipo": tipo}
                 lista.append(actual)
             elif precio and actual:
@@ -144,6 +164,15 @@ def sacar_fichajes(mensajes, roles):
                 if "+" in linea and club(resto):
                     actual["de"] = club(resto)
     return lista[::-1]
+
+def mensajes_mercado_t8(mensajes):
+    ordenados = sorted(mensajes, key=lambda m: int(m.get("id", 0)))
+    inicios = [i for i, m in enumerate(ordenados) if re.search(r"\baymeric\s+laporte\b", m.get("content", ""), re.I)]
+    if not inicios:
+        raise ValueError("No se encontró el mensaje de Aymeric Laporte para separar el mercado de T8.")
+    desde = inicios[-1]
+    print("Mercado T8 desde Aymeric Laporte:", len(ordenados) - desde, "mensajes")
+    return ordenados[desde:]
 
 def guardar_fichajes(mensajes, roles):
     lista = sacar_fichajes(mensajes, roles)
@@ -202,7 +231,7 @@ if __name__ == "__main__":
     guardar_periodico(*mensajes_de("peri[oó]dico|noticias|prensa"))
     otros, roles = mensajes_de("fich|mercado|traspaso")
     ids = {m["id"] for m in otros}
-    mensajes_mercado = otros + [m for m in mensajes if m["id"] not in ids]
+    mensajes_mercado = mensajes_mercado_t8(otros + [m for m in mensajes if m["id"] not in ids])
     guardar_fichajes(mensajes_mercado, roles)
     guardar_estado_mercado(mensajes_mercado)
     numero, actuales = temporada_actual(mensajes)
