@@ -52,6 +52,7 @@ th{color:var(--ac)}
 .texto{white-space:pre-wrap;overflow-wrap:anywhere}
 .mercado-lista{margin:0;padding-left:22px}
 .mercado-lista li{padding:3px 0}
+.dinero-linea{display:flex;align-items:center;gap:4px;margin-top:6px}
 .cruce .fuera{background:#c0392b33;color:#ff6b5e;border-radius:6px;font-weight:700}
 .cruce .fuera span{text-decoration:line-through}.cruce small{font-size:.8rem;text-transform:uppercase}
 .podio{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;text-align:center;margin-bottom:16px}
@@ -160,7 +161,9 @@ const m=el("div","","partido"),mid=el("div","","mid");mid.append(el("strong",r.h
 m.append(equipo(r.a),mid,equipo(r.b));c.append(m)})}
 fetch("fichajes.json?"+Date.now()).then(r=>r.json()).then(l=>{const M=$("#mercado");if(l.length){M.textContent="";M.className="";
 l.forEach(f=>{const d=el("div","","card"),t=el("div","");d.append(el("h3",f.jugador));if(f.tipo)d.append(el("small","💥 "+f.tipo,"mu"));
-[f.de,"  ➜  ",f.a].forEach((x,i)=>{if(i!==1&&clubs.includes(x))t.append(mini(x));t.append(el("span",x))});d.append(t);if(f.precio)d.append(el("strong",f.precio));M.append(d)})}
+[f.de,"  ➜  ",f.a].forEach((x,i)=>{if(i!==1&&clubs.includes(x))t.append(mini(x));t.append(el("span",x))});d.append(t);if(f.precio)d.append(el("strong",f.precio));
+if(f.dinero&&f.dinero.length){const movimientos=el("div","");movimientos.append(el("small","Movimientos de dinero","mu"));f.dinero.forEach(m=>{const fila=el("div","","dinero-linea");fila.append(el("strong",m.monto),el("span","➜"));if(clubs.includes(m.equipo))fila.append(mini(m.equipo));fila.append(el("span",m.equipo));movimientos.append(fila)});d.append(movimientos)}
+M.append(d)})}
 return fetch("mercado.json?"+Date.now()).then(r=>r.json()).then(e=>{if(!e.cerrado)return;if(!l.length){M.textContent="";M.className=""}
 const porEquipo=new Map(),vistos=new Set();
 l.forEach(f=>{const jugador=(f.jugador||"").trim(),equipo=(f.a||"").trim(),clave=jugador.toLocaleLowerCase("es");
