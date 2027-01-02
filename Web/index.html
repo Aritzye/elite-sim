@@ -50,6 +50,8 @@ th{color:var(--ac)}
 .cruce{padding:6px 10px}.cruce div{display:flex;align-items:center;gap:4px;padding:3px 0}
 .cruce span{flex:1;white-space:nowrap}.gana{color:var(--ac);font-weight:700}
 .texto{white-space:pre-wrap;overflow-wrap:anywhere}
+.mercado-lista{margin:0;padding-left:22px}
+.mercado-lista li{padding:3px 0}
 .cruce .fuera{background:#c0392b33;color:#ff6b5e;border-radius:6px;font-weight:700}
 .cruce .fuera span{text-decoration:line-through}.cruce small{font-size:.8rem;text-transform:uppercase}
 .podio{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;text-align:center;margin-bottom:16px}
@@ -156,9 +158,17 @@ if(!rows.length)return;L.textContent="";L.className="";let j,c;
 rows.forEach(r=>{if(r.j!==j){j=r.j;c=el("div","","card");c.append(el("h3",titulo(j)));L.append(c)}
 const m=el("div","","partido"),mid=el("div","","mid");mid.append(el("strong",r.hora||r.x+" - "+r.y),el("small",r.hora?"Por jugar":hecho||"Final","mu"));
 m.append(equipo(r.a),mid,equipo(r.b));c.append(m)})}
-fetch("fichajes.json?"+Date.now()).then(r=>r.json()).then(l=>{if(!l.length)return;const M=$("#mercado");M.textContent="";M.className="";
+fetch("fichajes.json?"+Date.now()).then(r=>r.json()).then(l=>{const M=$("#mercado");if(l.length){M.textContent="";M.className="";
 l.forEach(f=>{const d=el("div","","card"),t=el("div","");d.append(el("h3",f.jugador));if(f.tipo)d.append(el("small","💥 "+f.tipo,"mu"));
-[f.de,"  ➜  ",f.a].forEach((x,i)=>{if(i!==1&&clubs.includes(x))t.append(mini(x));t.append(el("span",x))});d.append(t);if(f.precio)d.append(el("strong",f.precio));M.append(d)})}).catch(()=>{});
+[f.de,"  ➜  ",f.a].forEach((x,i)=>{if(i!==1&&clubs.includes(x))t.append(mini(x));t.append(el("span",x))});d.append(t);if(f.precio)d.append(el("strong",f.precio));M.append(d)})}
+return fetch("mercado.json?"+Date.now()).then(r=>r.json()).then(e=>{if(!e.cerrado)return;if(!l.length){M.textContent="";M.className=""}
+const porEquipo=new Map(),vistos=new Set();
+l.forEach(f=>{const jugador=(f.jugador||"").trim(),equipo=(f.a||"").trim(),clave=jugador.toLocaleLowerCase("es");
+if(!jugador||!equipo||vistos.has(clave))return;vistos.add(clave);if(!porEquipo.has(equipo))porEquipo.set(equipo,[]);porEquipo.get(equipo).push(jugador)});
+const resumen=el("div","","card");resumen.append(el("h3","Jugadores por equipo"));
+if(!porEquipo.size){resumen.append(el("p","No hay fichajes registrados.","mu"))}
+else for(const [equipo,jugadores] of porEquipo){const grupo=el("div","");grupo.style.marginBottom="12px";grupo.append(el("h3",equipo));if(clubs.includes(equipo))grupo.prepend(mini(equipo));const lista=el("ul","","mercado-lista");jugadores.forEach(j=>lista.append(el("li",j)));grupo.append(lista);resumen.append(grupo)}
+M.append(resumen)})}).catch(()=>{});
 fetch("periodico.json?"+Date.now()).then(r=>r.json()).then(l=>{if(!l.length)return;const P=$("#noticias");P.textContent="";P.className="";
 l.forEach(o=>{const d=el("div","","card");d.append(el("small",new Date(o.d).toLocaleDateString("es-ES"),"mu"));if(o.t)d.append(el("p",o.t,"texto"));
 o.f.forEach(n=>{const i=new Image();i.alt="";i.className="foto";i.src="periodico/"+n;d.append(i)});P.append(d)})}).catch(()=>{});
