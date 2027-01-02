@@ -128,21 +128,25 @@ def sacar_fichajes(mensajes, roles):
         actual = None
         for linea in texto.split("\n"):
             linea = linea.replace("*", "").strip().lstrip("#> ").strip()
-            clausulazo = re.match(r"clausulazo\s+(.+?)\s+al\s+@?(.+?)\s+dinero\b\s*(.*)$", linea, re.I)
-            if clausulazo:
+            fichaje_dinero = re.match(
+                r"(?:clausulazo|fichaje)\s+(.+?)\s+al\s+@?(.+?)\s*(?:#\s*)?dinero\b(.*)$",
+                linea,
+                re.I,
+            )
+            if fichaje_dinero:
                 movimientos = []
-                patron_dinero = r"([+-]\s*\d+(?:[.,]\d+)?)\s*@?(.+?)(?=\s+[+-]\s*\d+(?:[.,]\d+)?\s*@?|$)"
-                for movimiento in re.finditer(patron_dinero, clausulazo[3]):
+                patron_dinero = r"([+-]\s*\d+(?:[.,]\d+)?)\s+(?:al\s+)?@?(.+?)(?=\s+[+-]\s*\d+(?:[.,]\d+)?\s+(?:al\s+)?@?|$)"
+                for movimiento in re.finditer(patron_dinero, fichaje_dinero[3], re.I):
                     equipo = club(movimiento[2].strip()) or movimiento[2].strip().lstrip("@")
                     movimientos.append({"monto": re.sub(r"\s+", "", movimiento[1]), "equipo": equipo})
-                destino = club(clausulazo[2].strip()) or clausulazo[2].strip().lstrip("@")
+                destino = club(fichaje_dinero[2].strip()) or fichaje_dinero[2].strip().lstrip("@")
                 origen = next((m["equipo"] for m in movimientos if m["monto"].startswith("+")), "")
                 actual = {
-                    "jugador": clausulazo[1].strip(),
+                    "jugador": fichaje_dinero[1].strip(),
                     "de": origen,
                     "a": destino,
                     "precio": "",
-                    "tipo": "Clausulazo",
+                    "tipo": tipo,
                     "dinero": movimientos,
                 }
                 lista.append(actual)
